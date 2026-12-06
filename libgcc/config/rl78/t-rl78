@@ -18,38 +18,85 @@
 # License along with GCC; see the file COPYING3.  If not see
 # <http://www.gnu.org/licenses/>.
 
-LIB2ADD = \
-	$(srcdir)/config/rl78/trampoline.S \
-	$(srcdir)/config/rl78/lib2shift.c \
-	$(srcdir)/config/rl78/lshrsi3.S \
-	$(srcdir)/config/rl78/mulsi3.S \
-	$(srcdir)/config/rl78/divmodsi.S \
-	$(srcdir)/config/rl78/divmodhi.S \
-	$(srcdir)/config/rl78/divmodqi.S \
-	$(srcdir)/config/rl78/signbit.S \
-	$(srcdir)/config/rl78/bit-count.S \
-	$(srcdir)/config/rl78/fpbit-sf.S \
-	$(srcdir)/config/rl78/fpmath-sf.S \
-	$(srcdir)/config/rl78/cmpsi2.S \
-	$(srcdir)/config/rl78/adddi3.S \
-	$(srcdir)/config/rl78/subdi3.S \
-	$(srcdir)/config/rl78/umindi3.S \
-	$(srcdir)/config/rl78/umaxdi3.S \
-	$(srcdir)/config/rl78/smindi3.S \
-	$(srcdir)/config/rl78/smaxdi3.S \
-	$(srcdir)/config/rl78/anddi3.S
+LIBGCC2_CFLAGS += -fno-unwind-tables -fno-asynchronous-unwind-tables -g0
 
-LIB2FUNCS_EXCLUDE = _clzhi2 _clzsi2 _ctzhi2 _ctzsi2 \
-  _popcounthi2 _popcountsi2 \
-  _parityhi2 _paritysi2 _ffssi2 _ffshi2 \
-  _negate_sf _compare_sf _eq_sf _ne_sf _gt_sf _ge_sf \
-  _lt_sf _le_sf _unord_sf \
-  _si_to_sf _usi_to_sf \
-  _sf_to_si   _sf_to_usi \
-  _fixunssfsi _fixsfsi \
-  _addsub_sf _mul_sf _div_sf
+LIB2ADD = \
+	$(srcdir)/config/rl78/rl78_adddi3.c \
+	$(srcdir)/config/rl78/rl78_subdi3.c \
+	$(srcdir)/config/rl78/rl78_modhi3.c \
+	$(srcdir)/config/rl78/rl78_udivmodhi4.c \
+	$(srcdir)/config/rl78/rl78_mulsi3.c \
+	$(srcdir)/config/rl78/ffshi2.c \
+	$(srcdir)/config/rl78/rl78_udivdi3.c \
+	$(srcdir)/config/rl78/rl78_umoddi3.c \
+	$(srcdir)/config/rl78/udivmoddi4.c \
+	$(srcdir)/config/rl78/rl78_ashldi3.c \
+	$(srcdir)/config/rl78/rl78_ashlsi3.c \
+
+#	$(srcdir)/config/rl78/trampoline.S \
+#	$(srcdir)/config/rl78/lib2shift.c \
+#	$(srcdir)/config/rl78/lshrsi3.S \
+#	$(srcdir)/config/rl78/mulsi3.S \
+#	$(srcdir)/config/rl78/divmodsi.S \
+#	$(srcdir)/config/rl78/divmodhi.S \
+#	$(srcdir)/config/rl78/divmodqi.S \
+#	$(srcdir)/config/rl78/signbit.S \
+#	$(srcdir)/config/rl78/bit-count.S \
+#	$(srcdir)/config/rl78/fpbit-sf.S \
+#	$(srcdir)/config/rl78/fpmath-sf.S \
+#	$(srcdir)/config/rl78/cmpsi2.S \
+#	$(srcdir)/config/rl78/adddi3.S \
+#	$(srcdir)/config/rl78/subdi3.S \
+#	$(srcdir)/config/rl78/umindi3.S \
+#	$(srcdir)/config/rl78/umaxdi3.S \
+#	$(srcdir)/config/rl78/smindi3.S \
+#	$(srcdir)/config/rl78/smaxdi3.S \
+#	$(srcdir)/config/rl78/anddi3.S
+
+#LIB2FUNCS_EXCLUDE = _clzhi2 _clzsi2 _ctzhi2 _ctzsi2 \
+#  _popcounthi2 _popcountsi2 \
+#  _parityhi2 _paritysi2 _ffssi2 _ffshi2 \
+#  _negate_sf _compare_sf _eq_sf _ne_sf _gt_sf _ge_sf \
+#  _lt_sf _le_sf _unord_sf \
+#  _si_to_sf _usi_to_sf \
+#  _sf_to_si   _sf_to_usi \
+#  _fixunssfsi _fixsfsi \
+#  _addsub_sf _mul_sf _div_sf
+
+#lib2funcs += _ffshi2
+
+LIB2FUNCS_EXCLUDE += unwind-sjlj unwind-dw2 unwind-dw2-fde
+
+#LIB2FUNCS_EXCLUDE += _muldi3
+LIB2FUNCS_EXCLUDE +=  _ashldi3 _adddi3 _subdi3 _muldi3 _divmoddi4 \
+		udivmodhi4.c _modhi3.c \
+		
+
+LIB2FUNCS_EXCLUDE += backtrace.o backtrace.c \
+                    backtrace-supported.o \
+                    elf.o dwarf.o \
+                    posix.o fileline.o \
+                    mmapio.o \
+                    simple.o \
+                    state.o
 
 # Remove __gcc_bcmp from LIB2FUNCS_ST
 LIB2FUNCS_ST = _eprintf
+
+CUSTOM_CRTSTUFF = 1
 	
 HOST_LIBGCC2_CFLAGS += -Os -ffunction-sections -fdata-sections
+
+EXTRA_PARTS =
+
+LIB2ADDEH = 
+
+LIB2ADD += $(srcdir)/divmod.c \
+          $(srcdir)/udivmod.c \
+          $(srcdir)/udivmodsi4.c \
+          $(srcdir)/udivhi3.c \
+          $(srcdir)/udivmodhi4.c \
+	  $(srcdir)/memcpy.c \
+	  $(srcdir)/memset.c \
+	  $(srcdir)/memcmp.c \
+	  $(srcdir)/memmove.c \

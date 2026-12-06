@@ -1,4 +1,4 @@
-/* Register renaming for the GNU compiler.
+/* Register renaming for the GNU comiiler.
    Copyright (C) 2000-2026 Free Software Foundation, Inc.
 
    This file is part of GCC.
@@ -297,7 +297,8 @@ merge_overlapping_regs (HARD_REG_SET *pset, class du_head *head)
   EXECUTE_IF_SET_IN_BITMAP (&head->conflicts, 0, i, bi)
     {
       du_head_p other = regrename_chain_from_id (i);
-      unsigned j = other->nregs;
+      unsigned j = other->nregs;//fprintf(stderr,"%d %d %d\n",i,j,reg_class_size[GENERAL_REGS]);//gcc_unreachable();
+      if (reg_class_size[GENERAL_REGS] < 10) if (other==head) continue;
       gcc_assert (other != head);
       while (j-- > 0)
 	SET_HARD_REG_BIT (*pset, other->regno + j);

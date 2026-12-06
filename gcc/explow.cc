@@ -97,7 +97,7 @@ plus_constant (machine_mode mode, rtx x, poly_int64 c, bool inplace)
   RTX_CODE code;
   rtx y;
   rtx tem;
-  int all_constant = 0;
+  int all_constant = 0;//fprintf(stderr,"%s ",GET_MODE_NAME(mode));debug_rtx(x);
 
   gcc_assert (GET_MODE (x) == VOIDmode || GET_MODE (x) == mode);
 

@@ -1796,7 +1796,7 @@ expand_builtin_apply (rtx function, rtx arguments, rtx argsize)
 	 only needs to save the return registers in the given block.  */
       for (regno = 0; regno < FIRST_PSEUDO_REGISTER; regno++)
 	if ((mode = apply_result_mode[regno]) != VOIDmode)
-	  {
+	  {fprintf(stderr,"%s %d ",GET_MODE_NAME (mode),regno);debug_rtx(valreg);
 	    gcc_assert (!valreg); /* have_untyped_call required.  */
 
 	    valreg = gen_rtx_REG (mode, regno);

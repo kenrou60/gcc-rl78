@@ -269,12 +269,19 @@ get_elimination (rtx reg)
   int hard_regno;
   class lra_elim_table *ep;
 
-  lra_assert (REG_P (reg));
+  lra_assert (REG_P (reg));//debug_rtx(reg);
   if ((hard_regno = REGNO (reg)) < 0 || hard_regno >= FIRST_PSEUDO_REGISTER)
-    return NULL;
+    return NULL;//if (REGNO (reg) < SP_REG) gcc_unreachable();
   if ((ep = elimination_map[hard_regno]) != NULL)
-    return ep->from_rtx != reg ? NULL : ep;
+    return ep->from_rtx != reg ? NULL : ep;//lra_debug_elim_table();
   poly_int64 offset = self_elim_offsets[hard_regno];
+#if 0
+fprintf(stderr,
+    "regno=%d offset=%ld elim=%p\n",
+    hard_regno,
+    (long)self_elim_offsets[hard_regno].to_constant(),
+    eliminable_reg_rtx[hard_regno]);
+#endif
   if (known_eq (offset, 0))
     return NULL;
   /* This is an iteration to restore offsets just after HARD_REGNO
@@ -364,7 +371,7 @@ lra_eliminate_regs_1 (rtx_insn *insn, rtx x, machine_mode mem_mode,
   rtx new_rtx;
   int i, j;
   const char *fmt;
-  int copied = 0;
+  int copied = 0;//debug_rtx(x);
 
   lra_assert (!update_p || !full_p);
   lra_assert (known_eq (update_sp_offset, 0)
@@ -1266,7 +1273,7 @@ update_reg_eliminate (bitmap insns_with_changed_offsets)
 	      if (lra_dump_file != NULL)
 		fprintf (lra_dump_file, "    %d is not eliminable at all\n",
 			 ep->from);
-	      self_elim_offsets[ep->from] = -ep->offset;
+	      self_elim_offsets[ep->from] = -ep->offset;//fprintf(stderr,"%d %ld\n",ep->from,ep->offset.to_constant()); 
 	      if (maybe_ne (ep->offset, 0))
 		bitmap_ior_into (insns_with_changed_offsets,
 				 &lra_reg_info[ep->from].insn_bitmap);
@@ -1318,7 +1325,7 @@ init_elim_table (void)
   if (!reg_eliminate)
     reg_eliminate = XCNEWVEC (class lra_elim_table, NUM_ELIMINABLE_REGS);
 
-  memset (self_elim_offsets, 0, sizeof (self_elim_offsets));
+  memset (self_elim_offsets, 0, sizeof (self_elim_offsets));//fprintf(stderr,"%ld\n",(long)self_elim_offsets[0].to_constant());
   /* Initiate member values which will be never changed.  */
   self_elim_table.can_eliminate = self_elim_table.prev_can_eliminate = true;
   self_elim_table.previous_offset = 0;
@@ -1345,8 +1352,8 @@ init_elim_table (void)
   for (ep = reg_eliminate; ep < &reg_eliminate[NUM_ELIMINABLE_REGS]; ep++)
     {
       ep->from_rtx = gen_rtx_REG (Pmode, ep->from);
-      ep->to_rtx = gen_rtx_REG (Pmode, ep->to);
-      eliminable_reg_rtx[ep->from] = ep->from_rtx;
+      ep->to_rtx = gen_rtx_REG (Pmode, ep->to);//fprintf(stderr,"%d ", ep->from);debug_rtx(ep->from_rtx);fprintf(stderr,"%d ",ep->to);debug_rtx(ep->to_rtx);fprintf(stderr,"%ld\n",(long)self_elim_offsets[0].to_constant());
+      eliminable_reg_rtx[ep->from] = ep->from_rtx;//fprintf(stderr,"%ld\n",(long)self_elim_offsets[0].to_constant());
     }
   lra_in_progress = true;
 }

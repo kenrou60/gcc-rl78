@@ -5678,7 +5678,7 @@ set_dst_reg_note (rtx_insn *insn, enum reg_note kind, rtx datum, rtx dst)
 
 rtx_insn *
 emit (rtx x, bool allow_barrier_p)
-{
+{//debug_rtx(x);
   enum rtx_code code = classify_insn (x);
 
   switch (code)

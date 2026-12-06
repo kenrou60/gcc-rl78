@@ -1,27 +1,507 @@
-/* GCC backend definitions for the Renesas RL78 processor.
-   Copyright (C) 2011-2026 Free Software Foundation, Inc.
-   Contributed by Red Hat.
+#ifndef RL78_H
+#define RL78_H
 
-   This file is part of GCC.
+#define MEM_BC_OK
 
-   GCC is free software; you can redistribute it and/or modify it
-   under the terms of the GNU General Public License as published
-   by the Free Software Foundation; either version 3, or (at your
-   option) any later version.
+enum reg_class {
+    NO_REGS,
+    X_REGS,
+    A_REGS,
+    C_REGS,
+    B_REGS,
+    E_REGS,
+    D_REGS,
+    L_REGS,
+    H_REGS,
+    AX_REGS,
+    BC_REGS,
+    DE_REGS,
+    HL_REGS,
+    SP_REGS,
+    PSW_REGS,
+    FP_REGS,
+    AP_REGS,
+    BCAX_REGS,
+    HLDE_REGS,
+    MDBL_REGS,
+    MDHL_REGS,
+    QI_REGS,
+    HI_REGS,
+    GENERAL_REGS,
+    IDX_REGS,
+    Y_REGS,
+    T_REGS,
+    SPFPAP_REGS,
+    SI_REGS,
+    ALL_REGS,
+    LIM_REG_CLASSES
+};
 
-   GCC is distributed in the hope that it will be useful, but WITHOUT
-   ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
-   or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public
-   License for more details.
+#define N_REG_CLASSES (int)LIM_REG_CLASSES
 
-   You should have received a copy of the GNU General Public License
-   along with GCC; see the file COPYING3.  If not see
-   <http://www.gnu.org/licenses/>.  */
-
+#define REG_CLASS_NAMES { \
+    "NO_REGS",            \
+    "X_REGS",             \
+    "A_REGS",             \
+    "C_REGS",             \
+    "B_REGS",             \
+    "E_REGS",             \
+    "D_REGS",             \
+    "L_REGS",             \
+    "H_REGS",             \
+    "AX_REGS",            \
+    "BC_REGS",            \
+    "DE_REGS",            \
+    "HL_REGS",            \
+    "SP_REGS",            \
+    "PSW_REGS",           \
+    "FP_REGS",            \
+    "AP_REGS",            \
+    "BCAX_REGS",          \
+    "HLDE_REGS",          \
+    "MDBL_REGS",          \
+    "MDHL_REGS",          \
+    "QI_REGS",            \
+    "HI_REGS",            \
+    "GENERAL_REGS",       \
+    "IDX_REGS",           \
+    "Y_REGS",             \
+    "T_REGS",             \
+    "SPFPAP_REGS",        \
+    "SI_REGS",            \
+    "ALL_REGS"            \
+}
 
-#define RL78_MUL_NONE	(rl78_mul_type == MUL_NONE)
-#define RL78_MUL_G13	(rl78_mul_type == MUL_G13)
-#define RL78_MUL_G14	(rl78_mul_type == MUL_G14)
+//  76543210
+//  ||||||||
+//  ||||||||______AX_REGS X_REG
+//  |||||||_______A_REGS
+//  ||||||________BC_REGS C_REG
+//  |||||_________B_REGS
+//  ||||__________DE_REGS E_REG
+//  |||___________D_REGS
+//  ||____________HL_REGS L_REG
+//  |_____________H_REGS
+//        
+//
+
+#if 1
+#define REG_CLASS_CONTENTS { \
+  /* NO_REGS */        { 0x00000000 }, \
+  { 0x00000001 }, /* X_REGS   000000000001 */ \
+  { 0x00000002 }, /* A_REGS   000000000010 */ \
+  { 0x00000004 }, /* C_REGS   000000000100 */ \
+  { 0x00000008 }, /* B_REGS   000000001000 */ \
+  { 0x00000010 }, /* E_REGS   000000010000 */ \
+  { 0x00000020 }, /* D_REGS   000000100000 */ \
+  { 0x00000040 }, /* L_REGS   000001000000 */ \
+  { 0x00000080 }, /* H_REGS   000010000000 */ \
+  /* AX = A(1), X(0) */{ (1<<1)  | (1<<0) }, \
+  /* BC = B(3), C(2) */{ (1<<3)  | (1<<2) }, \
+  /* DE = D(5), E(4) */{ (1<<5)  | (1<<4) }, \
+  /* HL = H(7), L(6) */{ (1<<7)  | (1<<6) }, \
+  /* SP */             { (1<<8) }, \
+  /* PSW */            { (1<<10) }, \
+  /* FP */             { (1<<12) }, \
+  /* AP */             { (1<<14) }, \
+  /* BCAX */           { (1<<16) }, \
+  /* HLDE */           { (1<<20) }, \
+  /* MDBL */           { (1<<24) }, \
+  /* MDHL */           { (1<<28) }, \
+  /*0x00010000       SP_REGS 0000 0001 0000 0000 */ \
+  /*0x00040000      PSW_REGS 0000 0100 0000 0000 */ \
+  /*0x00100000       FP_REGS 0001 0000 0000 0000 */ \
+  /*0x00400000       AP_REGS 0100 0000 0000 0000 */ \
+  { 0x000000FF }, /* QI_REGS R0〜R8 (X,A,C,B,E,D,L,H) */ \
+  { 0x00000055 }, /* HI_REGS   */ \
+  /* GENERAL_REGS = 全実レジスタ */ \
+  { 0x000001FF }, /* R0〜R8 (X,A,C,B,E,D,L,H,SP) */ \
+  { 0x00005154 }, /* IDX_REGS  */ \
+  { 0x000000FC }, /* Y_REGS    */ \
+  { 0x00000054 }, /* T_REGS  */ \
+  { 0x00005100 }, /* SPFPAP_REGS  */ \
+  { 0x11110000 }, /* SI_REGS  */ \
+  /* ALL_REGS */       { 0xffffffFF } \
+}
+
+#endif
+
+//#define FIRST_PSEUDO_REGISTER (AP_REG+2) //(MDHL_REG + 4)
+#define FIRST_PSEUDO_REGISTER (MDHL_REG + 4)
+
+#define REGISTER_NAMES { "x","a","c","b","e","d","l","h","sp","SP","psw","PSW","fp","FP","ap","AP",\
+"bcax","bcax","bcax","bcax",\
+"hlde","hlde","hlde","hlde",\
+"mdbl","mdbl","mdbl","mdbl",\
+"mdhl","mdhl","mdhl","mdhl" \
+}
+
+#if 1
+#define ADDITIONAL_REGISTER_NAMES \
+{ \
+  { "ax", 0 }, /* ax が指定されたら内部の 0番(x/axの下位) を指す */ \
+  { "bc", 2 }, /* bc が指定されたら内部の 2番(c/bcの下位) を指す */ \
+  { "de", 4 }, /* de が指定されたら内部の 4番(e/deの下位) を指す */ \
+  { "hl", 6 }  /* hl が指定されたら内部の 6番(l/hlの下位) を指す */ \
+}
+#endif
+
+#define FIXED_REGISTERS { \
+  0,0,0,0,0,0,0,0, \
+  1,1,/* sp */     \
+  1,1,/* psw */    \
+  1,1,/* fp */     \
+  1,1,/* ap */     \
+  1,1,1,1,1,1,1,1, \
+  1,1,1,1,1,1,1,1  \
+ }
+
+#define CALL_USED_REGISTERS { \
+  1,1,1,1,1,1,1,1, \
+  1,1, /* sp */    \
+  1,1, /* psw */   \
+  1,1,/* fp */     \
+  1,1,/* ap */     \
+  1,1,1,1,1,1,1,1, \
+  1,1,1,1,1,1,1,1  \
+}
+
+#define REG_ALLOC_ORDER		         \
+  {                                      \
+    6, 7, 4, 5, 2, 3, 1, 0,          	 \
+    FP_REG,AP_REG,                       \
+    SP_REG,PSW_REG,                      \
+    BCAX_REG,HLDE_REG,MDBL_REG,MDHL_REG  \
+ }
+
+int
+rl78_hard_regno_rename_ok (unsigned int old_reg,
+			    unsigned int new_reg);
+
+#define HARD_REGNO_RENAME_OK(OLD_REG, NEW_REG)		\
+   rl78_hard_regno_rename_ok(OLD_REG, NEW_REG)
+
+
+enum reg_class rl78_regno_reg_class (int regno);
+#define REGNO_REG_CLASS(REGNO) rl78_regno_reg_class (REGNO)
+#if 0
+#if 1
+#define REGNO_REG_CLASS(REGNO) \
+  ((REGNO) < FIRST_PSEUDO_REGISTER \
+     ? ((REGNO) == RL78_SP_REG ? SP_REGS \
+        : (REGNO) == RL78_AX_REG ? HI_REGS \
+        : (REGNO) == RL78_BC_REG ? HI_REGS \
+        : (REGNO) == RL78_DE_REG ? HI_REGS \
+        : (REGNO) == RL78_HL_REG ? HI_REGS \
+        : QI_REGS) \
+     : BC_REGS)
+#else
+#define REGNO_REG_CLASS(REGNO)          ((REGNO) < FIRST_PSEUDO_REGISTER \
+					 ? GENERAL_REGS : NO_REGS)
+#endif
+#endif
+
+
+#define MOVE_MAX 2
+#define APPLY_RESULT_SIZE 16
+
+#define ADDR_SPACE_NEAR                 1
+#define ADDR_SPACE_FAR                  2
+
+#define LOAD_EXTEND_OP(MODE)		ZERO_EXTEND
+
+/* RL78 はリトルエンディアン */
+#define BYTES_BIG_ENDIAN 0
+#define WORDS_BIG_ENDIAN 0
+#define FLOAT_WORDS_BIG_ENDIAN 0
+#define BITS_BIG_ENDIAN 0
+
+/* アラインメントは厳しくない ???????????????*/
+#define STRICT_ALIGNMENT 0
+
+/* 16bit CPU */
+#define UNITS_PER_WORD 2
+#define POINTER_SIZE 16
+
+//#define PUSH_ARG_SIZE 2
+//#define PUSH_ROUNDING 2
+#define PARM_BOUNDARY 16
+//#define PUSH_ARGS_REVERSED 1
+#ifndef IN_LIBGCC2
+poly_int64 rl78_push_rounding(poly_int64);
+#define PUSH_ROUNDING(BYTES) rl78_push_rounding(BYTES)
+#endif
+
+#define STACK_BOUNDARY 16
+
+
+/* ここが重要 */
+#define INT_TYPE_SIZE      16
+#define SHORT_TYPE_SIZE    16
+#define LONG_TYPE_SIZE     32
+#define LONG_LONG_TYPE_SIZE 64
+
+#define POINTER_SIZE       16
+#define Pmode              HImode
+
+
+#define MAX_FIXED_MODE_SIZE 16  /* bit単位 */
+
+#ifndef IN_LIBGCC2
+int rl78_regmode_natural_size(machine_mode mode);
+#define REGMODE_NATURAL_SIZE(MODE) rl78_regmode_natural_size(MODE)   
+//(MODE == QImode ? 1 : UNITS_PER_WORD)
+#endif
+
+/* サイズ・差分系の型を 16bit に揃える */
+
+#define SIZE_TYPE      "short unsigned int"
+#define PTRDIFF_TYPE   "short int"
+#define WCHAR_TYPE_SIZE 16
+
+#if 0
+//#define BITS_PER_UNIT 8
+#undef UNITS_PER_WORD
+#define UNITS_PER_WORD 1
+
+#undef BITS_PER_WORD
+#define BITS_PER_WORD 8//(BITS_PER_UNIT * UNITS_PER_WORD)  /* 16 */
+#define WORD_REGISTER_OPERATIONS 0
+#define PROMOTE_MODE(MODE,UNSIGNEDP,TYPE) do { } while (0)
+#else
+//#define BITS_PER_UNIT 8
+#undef UNITS_PER_WORD
+#define UNITS_PER_WORD 2
+
+#undef BITS_PER_WORD
+#define BITS_PER_WORD 16//(BITS_PER_UNIT * UNITS_PER_WORD)  /* 16 */
+//RL78 は HL の L/H を区別する必要があるので、SUBREG collapse を止める
+#define WORD_REGISTER_OPERATIONS 1
+#define PROMOTE_MODE(MODE,UNSIGNEDP,TYPE) \
+  if (GET_MODE_CLASS (MODE) == MODE_INT \
+      && GET_MODE_SIZE (MODE) < 2) \
+    (MODE) = HImode;
+#endif
+
+#define FUNCTION_BOUNDARY 8
+
+#define BIGGEST_ALIGNMENT 16
+
+#define TRAMPOLINE_SIZE 0
+
+#define MAX_REGS_PER_ADDRESS 1
+
+#define SLOW_BYTE_ACCESS 0
+
+#define DEFAULT_SIGNED_CHAR		0
+
+#define STORE_FLAG_VALUE		1
+#define LOAD_EXTEND_OP(MODE)		ZERO_EXTEND
+
+#define HAVE_PRE_DECCREMENT		0
+#define HAVE_POST_INCREMENT		0
+
+
+/* 関数ポインタは 16bit */
+#define FUNCTION_MODE HImode
+
+#define STACK_POINTER_OFFSET 0
+
+#define INITIAL_FRAME_ADDRESS_RTX                                             \
+  (plus_constant (Pmode, arg_pointer_rtx, -STACK_POINTER_OFFSET))
+
+#define STACK_GROWS_DOWNWARD 1
+#define FRAME_GROWS_DOWNWARD 1   /* フレームも下に伸びるなら */
+#define ARGS_GROW_DOWNWARD 0
+#define FIRST_PARM_OFFSET(FNDECL) 	0//2
+
+//#define STACK_CHECK_MAX_FRAME_SIZE 256
+
+//#define OUTGOING_REG_PARM_STACK_SPACE 0
+#define ACCUMULATE_OUTGOING_ARGS 1
+
+/* フレームポインタは使わない → とりあえず SP と同じにしておく */
+//#define FRAME_POINTER_REGNUM  STACK_POINTER_REGNUM
+
+/* 引数ポインタも使わない → これも SP と同じにしておく */
+//#define ARG_POINTER_REGNUM    STACK_POINTER_REGNUM
+
+
+/* 引数レジスタは存在しない（全部スタック渡し） */
+//#define FUNCTION_ARG_REGNO_P(REGNO) 0//(REGNO==RL78_AX_REG)//(REGNO==RL78_HL_REG || REGNO==RL78_DE_REG || REGNO==RL78_BC_REG/*|| REGNO==RL78_AX_REG*/) //0
+#if 1
+bool rl78_function_arg_regno_p (int regno);
+#define FUNCTION_ARG_REGNO_P(REGNO) rl78_function_arg_regno_p (REGNO)
+#else
+#define FUNCTION_ARG_REGNO_P(REGNO) (/*REGNO==RL78_BC_REG || REGNO==RL78_DE_REG || */REGNO==RL78_HL_REG)//(REGNO==RL78_DE_REG || REGNO==RL78_BC_REG)
+#endif
+
+/* スタックポインタのレジスタ番号（あなたの定義に合わせて） */
+#define STACK_POINTER_REGNUM SP_REG
+#define FRAME_POINTER_CFA_OFFSET(FNDECL) 0
+#if 0
+#define ELIMINABLE_REGS \
+  { { FRAME_POINTER_REGNUM, STACK_POINTER_REGNUM }, \
+    { ARG_POINTER_REGNUM,   STACK_POINTER_REGNUM } }
+#undef TARGET_FRAME_POINTER_REQUIRED
+#define TARGET_FRAME_POINTER_REQUIRED hook_bool_void_true
+#else
+#define FRAME_POINTER_REGNUM  (FP_REG)//INVALID_REGNUM
+#define ARG_POINTER_REGNUM   (AP_REG)//INVALID_REGNUM
+//#define ARG_POINTER_REGNUM VIRTUAL_INCOMING_ARGS_REGNUM
+//#define FRAME_POINTER_REGNUM VIRTUAL_STACK_VARS_REGNUM
+#define HARD_FRAME_POINTER_REGNUM (SP_REG)//INVALID_REGNUM
+//#undef VIRTUAL_INCOMING_ARGS_REGNUM
+//#define VIRTUAL_INCOMING_ARGS_REGNUM ARG_POINTER_REGNUM
+#if 1
+#if 1
+#define ELIMINABLE_REGS \
+  { { ARG_POINTER_REGNUM,   STACK_POINTER_REGNUM },	\
+    { ARG_POINTER_REGNUM,   FRAME_POINTER_REGNUM },	\
+    { FRAME_POINTER_REGNUM, STACK_POINTER_REGNUM },     \
+    { FRAME_POINTER_REGNUM, HARD_FRAME_POINTER_REGNUM }   \
+ }
+#if 0
+#undef ELIMINABLE_REGS
+#define ELIMINABLE_REGS \
+  { \
+    { ARG_POINTER_REGNUM,   STACK_POINTER_REGNUM },       \
+    { FRAME_POINTER_REGNUM, STACK_POINTER_REGNUM },       \
+    { VIRTUAL_INCOMING_ARGS_REGNUM, STACK_POINTER_REGNUM }, \
+    { VIRTUAL_OUTGOING_ARGS_REGNUM, STACK_POINTER_REGNUM }  \
+ }
+#endif
+#else
+#define ELIMINABLE_REGS					\
+{{ ARG_POINTER_REGNUM,   STACK_POINTER_REGNUM },	\
+ { ARG_POINTER_REGNUM,   FRAME_POINTER_REGNUM },	\
+ { FRAME_POINTER_REGNUM, STACK_POINTER_REGNUM }}
+#endif
+#if 0
+#undef ELIMINABLE_REGS
+#define ELIMINABLE_REGS \
+  { { ARG_POINTER_REGNUM,   STACK_POINTER_REGNUM } }
+#endif
+#else
+#define ELIMINABLE_REGS \
+  { { ARG_POINTER_REGNUM,   STACK_POINTER_REGNUM }, \
+    { ARG_POINTER_REGNUM,   FRAME_POINTER_REGNUM }, \
+    { FRAME_POINTER_REGNUM, STACK_POINTER_REGNUM } }
+#endif
+#endif
+#undef TARGET_FRAME_POINTER_REQUIRED
+#define TARGET_FRAME_POINTER_REQUIRED hook_bool_void_false
+#define DEFAULT_PCC_STRUCT_RETURN	0
+#define EXIT_IGNORE_STACK			0
+#define INCOMING_FRAME_SP_OFFSET		2
+#define HARD_FRAME_POINTER_IS_FRAME_POINTER 0
+#define HARD_FRAME_POINTER_IS_ARG_POINTER 0
+
+int rl78_initial_elimination_offset (int from, int to);
+#define INITIAL_ELIMINATION_OFFSET(FROM, TO, OFFSET)		\
+  ((OFFSET) = rl78_initial_elimination_offset ((FROM), (TO)))
+
+//#define MAX_RECOG_OPERANDS 30
+
+/* ベースレジスタに使えるクラス */
+//#define BASE_REG_CLASS  GENERAL_REGS
+
+/* インデックスレジスタは使わない（RL78 は実質なしでOK） */
+//#define INDEX_REG_CLASS NO_REGS
+
+//#define FIRST_PARM_OFFSET(FNDECL) 0
+
+/* 引数処理の初期化 */
+#if 1
+//struct cumulative_args_t { void *magic; void *p; };
+typedef struct {
+  int nargs;
+  int nbytes;
+  int total_args;
+} CUMULATIVE_ARGS;
+#if 1
+extern void rl78_init_cumulative_args(CUMULATIVE_ARGS * CUM, tree, rtx, tree, signed int);
+#define INIT_CUMULATIVE_ARGS(CUM, FNTYPE, LIBNAME, FNDECL, N_NAMED_ARGS) \
+  do { \
+    rl78_init_cumulative_args(&CUM, FNTYPE, LIBNAME, FNDECL, N_NAMED_ARGS);\
+    /*(CUM).p = XNEW (CUMULATIVE_ARGS);*/ \
+    /*((CUMULATIVE_ARGS*)(CUM).p)->nargs  = 0;*/ \
+    /*((CUMULATIVE_ARGS*)(CUM).p)->nbytes = 0;*/ \
+  } while (0)
+#endif
+#if 0
+static inline CUMULATIVE_ARGS *
+get_cumulative_args (cumulative_args_t cum_v)
+{
+    return (CUMULATIVE_ARGS *) cum_v.p;
+}
+#endif
+#endif
+#if 0
+/* 引数の累積状態を保持する構造体 */
+typedef struct {
+  int nbytes;
+  int nargs;
+} CUMULATIVE_ARGS;
+//#define CUMULATIVE_ARGS struct cum_arg
+//struct cum_arg {
+//  /*poly_uint64*/int nargs;
+//};
+
+#define INIT_CUMULATIVE_ARGS(CUM, FNTYPE, LIBNAME, FNDECL, N_NAMED_ARGS) \
+    do { \
+        /*CUM.p = XNEW (CUMULATIVE_ARGS);*/ \
+        /*((CUMULATIVE_ARGS*) CUM.p)->nbytes = 0;*/ \
+    } while (0)
+#endif
+
+//void rl78_init_expanders ();
+//#undef INIT_EXPANDERS
+//#define INIT_EXPANDERS rl78_init_expanders
+
+#if 0    
+/* libcall などでモードだけ分かっている場合 rl78.cc */
+#define LIBCALL_VALUE(MODE) \
+  gen_rtx_REG (MODE, RL78_AX_REG)
+
+/* 戻り値を HL で返せる型かどうか（とりあえず QI/HI だけ真にする） rl78.cc*/
+#define FUNCTION_VALUE_REGNO_P(REGNO) \
+  ((REGNO) == RL78_AX_REG)
+
+// rl78.cc
+#define FUNCTION_VALUE(VALTYPE, FUNC) \
+  gen_rtx_REG (TYPE_MODE (VALTYPE), RL78_AX_REG)
+#endif
+
+#ifndef IN_LIBGCC2
+bool rl78_legitimize_reload_address (rtx *p, machine_mode mode, int opnum, int itype);
+
+/* A C compound statement that attempts to replace X, which is an address
+   that needs reloading, with a valid memory address for an operand of
+   mode MODE.  WIN is a C statement label elsewhere in the code.  */
+#define LEGITIMIZE_RELOAD_ADDRESS(X,MODE,OPNUM,TYPE,IND_LEVELS,WIN)     \
+  do {                                                                  \
+    if (rl78_legitimize_reload_address (&(X), (MODE), (OPNUM), (TYPE)))   \
+      goto WIN;                                                         \
+  } while (0)
+#endif
+
+#define DEBUGGER_REGNO(REGNO) (REGNO)
+
+#define CASE_VECTOR_MODE VOIDmode
+
+#define REGNO_OK_FOR_INDEX_P(REGNO) 0
+
+#define ASM_OUTPUT_ALIGN(STREAM, LOG) \
+  if ((LOG) != 0)		      \
+    fprintf (STREAM, "\t.align %d\n", (LOG))
+
+/* アセンブラコメント開始/終了（空でOK） */
+#define ASM_APP_ON  ""
+#define ASM_APP_OFF ""
+
+/* プロファイラ用コード（とりあえず何もしない） */
+#define FUNCTION_PROFILER(FILE, LABELNO)  /* nothing */
 
 #define TARGET_G10	(rl78_cpu_type == CPU_G10)
 #define TARGET_G13	(rl78_cpu_type == CPU_G13)
@@ -30,16 +510,9 @@
 #define TARGET_CPU_CPP_BUILTINS()               \
   do                                            \
     {                                           \
-      builtin_define ("__RL78__"); 		\
-      builtin_assert ("cpu=RL78"); 		\
-      						\
-      if (RL78_MUL_NONE)			\
-	builtin_define ("__RL78_MUL_NONE__"); 	\
-      else if (RL78_MUL_G13)			\
-	builtin_define ("__RL78_MUL_G13__"); 	\
-      else if (RL78_MUL_G14)			\
-	builtin_define ("__RL78_MUL_G14__"); 	\
-      						\
+      builtin_define ("__RL78__");              \
+      builtin_define ("__RL78_64BIT_DOUBLES__");\
+      builtin_define ("STACK_SIZE=256");	\
       if (TARGET_G10)				\
 	builtin_define ("__RL78_G10__"); 	\
       else if (TARGET_G13)			\
@@ -49,433 +522,128 @@
     }                                           \
   while (0)
 
-#undef  STARTFILE_SPEC
-#define STARTFILE_SPEC "%{pg:gcrt0.o%s}%{!pg:crt0.o%s} crtbegin.o%s"
 
-#undef  ENDFILE_SPEC
-#define ENDFILE_SPEC "crtend.o%s crtn.o%s"
-
-#undef  ASM_SPEC
+//#define PRINT_OPERAND
+//#define PRINT_OPERAND_ADDRESS
 #define ASM_SPEC "\
-%{mrelax:-relax} \
 %{mg10:--mg10} \
 %{mg13:--mg13} \
 %{mg14:--mg14} \
-%{mrl78:--mg14} \
 %{mcpu=g10:--mg10} \
 %{mcpu=g13:--mg13} \
 %{mcpu=g14:--mg14} \
-%{mcpu=rl78:--mg14} \
 "
 
-#undef  LINK_SPEC
-#define LINK_SPEC "\
-%{mrelax:-relax} \
-%{!r:--gc-sections} \
-"
-
-#undef  LIB_SPEC
-#define LIB_SPEC "					\
+#define STARTFILE_SPEC "crt0.o%s"
+#define LIB_SPEC " \
 --start-group						\
 -lc							\
--lsim							\
+-lsim -lc				                \
 %{fprofile-arcs|fprofile-generate|coverage:-lgcov} 	\
---end-group					   	\
-%{!T*: %{msim:%Trl78-sim.ld}%{!msim:%Trl78.ld}}		\
-"
-
+--end-group"					   	
+#define LINK_SPEC "%{!T*:-T rl78.ld%s}"
 
-#define BITS_BIG_ENDIAN 		0
-#define BYTES_BIG_ENDIAN 		0
-#define WORDS_BIG_ENDIAN 		0
+//"%{!nocompress:--nocompress}"
+#define TEXT_SECTION_ASM_OP "\t.text"
+#define DATA_SECTION_ASM_OP "\t.data"
+#define BSS_SECTION_ASM_OP  "\t.bss"
 
-#ifdef IN_LIBGCC2
-/* This is to get correct SI and DI modes in libgcc2.c (32 and 64 bits).  */
-#define	UNITS_PER_WORD			4
-/* We have a problem with libgcc2.  It only defines two versions of
-   each function, one for "int" and one for "long long".  Ie it assumes
-   that "sizeof (int) == sizeof (long)".  For the RL78 this is not true
-   and we need a third set of functions.  We explicitly define
-   LIBGCC2_UNITS_PER_WORD here so that it is clear that we are expecting
-   to get the SI and DI versions from the libgcc2.c sources, and we
-   provide our own set of HI functions, which is why this
-   definition is surrounded by #ifndef..#endif.  */
-#ifndef LIBGCC2_UNITS_PER_WORD
-#define LIBGCC2_UNITS_PER_WORD 		4
-#endif
-#else
-/* Actual width of a word, in units (bytes).  */
-#define	UNITS_PER_WORD 			1
-#endif
+#define GLOBAL_ASM_OP "\t.global\t"
 
-#define SHORT_TYPE_SIZE			16
-#define INT_TYPE_SIZE			16
-#define LONG_TYPE_SIZE			32
-#define LONG_LONG_TYPE_SIZE		64
-
-#define DEFAULT_SIGNED_CHAR		0
-
-#define STRICT_ALIGNMENT 		1
-#define FUNCTION_BOUNDARY 		8
-#define BIGGEST_ALIGNMENT 		16
-#define STACK_BOUNDARY 			16
-#define PARM_BOUNDARY 			16
-
-#define STACK_GROWS_DOWNWARD		1
-#define FRAME_GROWS_DOWNWARD		1
-#define FIRST_PARM_OFFSET(FNDECL) 	0
-
-#define MAX_REGS_PER_ADDRESS 		1
-
-#define Pmode 				HImode
-#define POINTER_SIZE			16
-#undef  SIZE_TYPE
-#define SIZE_TYPE			"unsigned int"
-#undef  PTRDIFF_TYPE
-#define PTRDIFF_TYPE			"int"
-#undef  WCHAR_TYPE
-#define WCHAR_TYPE			"long int"
-#undef  WCHAR_TYPE_SIZE
-#define WCHAR_TYPE_SIZE			BITS_PER_WORD
-#define POINTERS_EXTEND_UNSIGNED	1
-#define FUNCTION_MODE 			HImode
-#define CASE_VECTOR_MODE		Pmode
-#define WORD_REGISTER_OPERATIONS	1
-#define HAS_LONG_COND_BRANCH		0
-#define HAS_LONG_UNCOND_BRANCH		0
-
-#define MOVE_MAX 			2
-
-#define ADDR_SPACE_NEAR			1
-#define ADDR_SPACE_FAR			2
-
-#define HAVE_PRE_DECCREMENT		0
-#define HAVE_POST_INCREMENT		0
-
-#define MOVE_RATIO(SPEED) 		((SPEED) ? 24 : 16)
-#define SLOW_BYTE_ACCESS		0
-
-#define STORE_FLAG_VALUE		1
-#define LOAD_EXTEND_OP(MODE)		ZERO_EXTEND
-
-
-/* The RL78 has four register banks.  Normal operation uses RB0 as
-   real registers, RB1 and RB2 as "virtual" registers (because we know
-   they'll be there, and not used as variables), and RB3 is reserved
-   for interrupt handlers.  The virtual registers are accessed as
-   SADDRs:
-
-   FFEE0-FFEE7 RB0
-   FFEE8-FFEEF RB1
-   FFEF0-FFEF7 RB2
-   FFEF8-FFEFF RB3
-*/
-#define REGISTER_NAMES						\
-  {								\
-    "x",   "a",   "c",   "b",   "e",   "d",   "l",   "h", 	\
-    "r8",  "r9",  "r10", "r11", "r12", "r13", "r14", "r15",	\
-    "r16", "r17", "r18", "r19", "r20", "r21", "r22", "r23",	\
-    "r24", "r25", "r26", "r27", "r28", "r29", "r30", "r31",	\
-    "sp",  "ap",  "psw", "es",  "cs"				\
-  }
-
-#define ADDITIONAL_REGISTER_NAMES	\
-{					\
-{ "ax", 0 }, \
-{ "bc", 2 }, \
-{ "de", 4 }, \
-{ "hl", 6 }, \
-{ "rp0", 0 }, \
-{ "rp1", 2 }, \
-{ "rp2", 4 }, \
-{ "rp3", 6 }, \
-{ "r0", 0 }, \
-{ "r1", 1 }, \
-{ "r2", 2 }, \
-{ "r3", 3 }, \
-{ "r4", 4 }, \
-{ "r5", 5 }, \
-{ "r6", 6 }, \
-{ "r7", 7 }, \
-}
-
-enum reg_class
-{
-  NO_REGS,			/* No registers in set.  */
-  XREG,
-  AREG,
-  AXREG,
-  CREG,
-  BREG,
-  BCREG,
-  EREG,
-  DREG,
-  DEREG,
-  LREG,
-  HREG,
-  HLREG,
-  IDX_REGS,
-  QI_REGS,
-  SPREG,
-  R8W_REGS,
-  R10W_REGS,
-  INT_REGS,
-  V_REGS,			/* Virtual registers.  */
-  GR_REGS,			/* Integer registers.  */
-  PSWREG,
-  ALL_REGS,			/* All registers.  */
-  LIM_REG_CLASSES		/* Max value + 1.  */
-};
-
-#define REG_CLASS_NAMES					\
-{							\
-  "NO_REGS",						\
-  "XREG",						\
-  "AREG",						\
-  "AXREG",						\
-  "CREG",						\
-  "BREG",						\
-  "BCREG",						\
-  "EREG",						\
-  "DREG",						\
-  "DEREG",						\
-  "LREG",						\
-  "HREG",						\
-  "HLREG",						\
-  "IDX_REGS",						\
-  "QI_REGS",						\
-  "SPREG",						\
-  "R8W_REGS",						\
-  "R10W_REGS",						\
-  "INT_REGS",						\
-  "V_REGS",						\
-  "GR_REGS",						\
-  "PSWREG",						\
-  "ALL_REGS"						\
-}
-
-/* Note that no class may include the second register in $fp, because
-   we treat $fp as a single HImode register.  */
-#define REG_CLASS_CONTENTS				\
-{							\
-  { 0x00000000, 0x00000000 },	/* No registers,  */		\
-  { 0x00000001, 0x00000000 }, \
-  { 0x00000002, 0x00000000 }, \
-  { 0x00000003, 0x00000000 }, \
-  { 0x00000004, 0x00000000 }, \
-  { 0x00000008, 0x00000000 }, \
-  { 0x0000000c, 0x00000000 }, \
-  { 0x00000010, 0x00000000 }, \
-  { 0x00000020, 0x00000000 }, \
-  { 0x00000030, 0x00000000 }, \
-  { 0x00000040, 0x00000000 }, \
-  { 0x00000080, 0x00000000 }, \
-  { 0x000000c0, 0x00000000 }, \
-  { 0x0000000c, 0x00000000 },	/* B and C - index regs.  */	\
-  { 0x000000ff, 0x00000000 },	/* all real registers.  */	\
-  { 0x00000000, 0x00000001 }, 	/* SP */			\
-  { 0x00000300, 0x00000000 }, 	/* R8 - HImode */		\
-  { 0x00000c00, 0x00000000 }, 	/* R10 - HImode */		\
-  { 0xff000000, 0x00000000 }, 	/* INT - HImode */		\
-  { 0xff7fff00, 0x00000000 },	/* Virtual registers.  */	\
-  { 0xff7fff00, 0x00000002 },	/* General registers.  */	\
-  { 0x04000000, 0x00000004 },	/* PSW.  */	\
-  { 0xff7fffff, 0x0000001f }	/* All registers.  */		\
-}
-
-#define TARGET_SMALL_REGISTER_CLASSES_FOR_MODE_P hook_bool_mode_true
-#define N_REG_CLASSES			(int) LIM_REG_CLASSES
-#define CLASS_MAX_NREGS(CLASS, MODE)    ((GET_MODE_SIZE (MODE) \
-					  + UNITS_PER_WORD - 1) \
-					 / UNITS_PER_WORD)
-
-#define GENERAL_REGS			GR_REGS
-#define BASE_REG_CLASS  		V_REGS
-#define INDEX_REG_CLASS			V_REGS
-
-#define FIRST_PSEUDO_REGISTER 		37
-
-#define REGNO_REG_CLASS(REGNO)          ((REGNO) < FIRST_PSEUDO_REGISTER \
-					 ? GR_REGS : NO_REGS)
-
-#define FRAME_POINTER_REGNUM 		22
-#define STACK_POINTER_REGNUM 	        32
-#define ARG_POINTER_REGNUM 		33
-#define CC_REGNUM                       34
-#define FUNC_RETURN_REGNUM              8
-#define STATIC_CHAIN_REGNUM 		14
-
-/* Trampolines are implemented with a separate data stack.  The memory
-   on stack only holds the function pointer for the chosen stub.
- */
-
-#define TRAMPOLINE_SIZE			4
-#define TRAMPOLINE_ALIGNMENT		16
-
-#define ELIMINABLE_REGS					\
-{{ ARG_POINTER_REGNUM,   STACK_POINTER_REGNUM },	\
- { ARG_POINTER_REGNUM,   FRAME_POINTER_REGNUM },	\
- { FRAME_POINTER_REGNUM, STACK_POINTER_REGNUM }}
-
-#define INITIAL_ELIMINATION_OFFSET(FROM, TO, OFFSET)	\
-  (OFFSET) = rl78_initial_elimination_offset ((FROM), (TO))
-
-
-#define FUNCTION_ARG_REGNO_P(N)	  	0
-#define FUNCTION_VALUE_REGNO_P(N) 	((N) == 8)
-#define DEFAULT_PCC_STRUCT_RETURN	0
-
-#define FIXED_REGISTERS					\
-{							\
-  1,1,1,1, 1,1,1,1,					\
-  0,0,0,0, 0,0,0,0,					\
-  0,0,0,0, 0,0,1,1,					\
-  1,1,1,1, 1,1,1,1,					\
-  0, 1, 0, 1, 1						\
-}
-
-#define CALL_USED_REGISTERS				\
-{							\
-  1,1,1,1, 1,1,1,1,					\
-  1,1,1,1, 1,1,1,1,					\
-  0,0,0,0, 0,0,1,1,					\
-  1,1,1,1, 1,1,1,1,					\
-  0, 1, 1, 1, 1						\
-}
-
-#define LIBCALL_VALUE(MODE)				\
-  gen_rtx_REG ((MODE),					\
-	       FUNC_RETURN_REGNUM)
-
-/* Order of allocation of registers.  */
-
-#define REG_ALLOC_ORDER					\
-  { 8, 9, 10, 11, 12, 13, 14, 15,			\
-    16, 17, 18, 19, 20, 21, 22, 23,			\
-    0, 1, 6, 7, 2, 3, 4, 5,				\
-    24, 25, 26, 27, 28, 29, 30, 31,			\
-    32, 33, 34						\
-}
-
-#define REGNO_IN_RANGE(REGNO, MIN, MAX)			\
-  (IN_RANGE ((REGNO), (MIN), (MAX)) 			\
-   || (reg_renumber != NULL				\
-       && reg_renumber[(REGNO)] >= (MIN)		\
-       && reg_renumber[(REGNO)] <= (MAX)))
-
-#ifdef REG_OK_STRICT
-#define REGNO_OK_FOR_BASE_P(regno)      REGNO_IN_RANGE (regno, 16, 31)
-#else
-#define REGNO_OK_FOR_BASE_P(regno)	1
-#endif
-
-#define REGNO_OK_FOR_INDEX_P(regno)	REGNO_OK_FOR_BASE_P (regno)
-
-#define REGNO_MODE_CODE_OK_FOR_BASE_P(regno, mode, address_space, outer_code, index_code) \
-  rl78_regno_mode_code_ok_for_base_p (regno, mode, address_space, outer_code, index_code)
-
-#define MODE_CODE_BASE_REG_CLASS(mode, address_space, outer_code, index_code) \
-  rl78_mode_code_base_reg_class (mode, address_space, outer_code, index_code)
-
-#define RETURN_ADDR_RTX(COUNT, FRAMEADDR)				\
-  ((COUNT) == 0								\
-   ? gen_rtx_MEM (Pmode, gen_rtx_PLUS (HImode, arg_pointer_rtx, GEN_INT (-4))) \
-   : NULL_RTX)
-
-#define INCOMING_RETURN_ADDR_RTX	gen_rtx_MEM (Pmode, stack_pointer_rtx)
-
-#define ACCUMULATE_OUTGOING_ARGS	1
-
-typedef unsigned int CUMULATIVE_ARGS;
-
-#define INIT_CUMULATIVE_ARGS(CUM, FNTYPE, LIBNAME, INDIRECT, N_NAMED_ARGS) \
-  (CUM) = 0
-
-
-/* FIXME */
-#define NO_PROFILE_COUNTERS     1
-#define PROFILE_BEFORE_PROLOGUE 1
-
-#define FUNCTION_PROFILER(FILE, LABELNO)	\
-    fprintf (FILE, "\tbsr\t__mcount\n");
-
-
-#define TEXT_SECTION_ASM_OP ".text"
-#define DATA_SECTION_ASM_OP ".data"
-#define BSS_SECTION_ASM_OP ".bss"
-#define CTORS_SECTION_ASM_OP ".section \".ctors\",\"a\""
-#define DTORS_SECTION_ASM_OP ".section \".dtors\",\"a\""
-
-#define ASM_COMMENT_START	" ;"
-#define ASM_APP_ON		""
-#define ASM_APP_OFF 		""
-#define LOCAL_LABEL_PREFIX	".L"
 #undef  USER_LABEL_PREFIX
 #define USER_LABEL_PREFIX	"_"
 
-#define GLOBAL_ASM_OP 		"\t.global\t"
+#define BASE_REG_CLASS  IDX_REGS//HI_REGS //GENERAL_REGS
+#define INDEX_REG_CLASS NO_REGS
 
-#define ASM_OUTPUT_ADDR_VEC_ELT(FILE, VALUE) \
-  fprintf (FILE, "\t.long .L%d\n", VALUE)
+bool rl78_regno_ok_for_base_p (int regno);
+#define REGNO_OK_FOR_BASE_P(REGNO) \
+        rl78_regno_ok_for_base_p (REGNO)
 
-/* This is how to output an element of a case-vector that is relative.
-   Note: The local label referenced by the "3b" below is emitted by
-   the tablejump insn.  */
+bool rl78_regno_ok_for_insn_base_p (int regno, rtx_insn* insn);
+#define REGNO_OK_FOR_INSN_BASE_P(NUM, INSN) \
+rl78_regno_ok_for_insn_base_p (NUM, INSN)
 
-#define ASM_OUTPUT_ADDR_DIFF_ELT(FILE, BODY, VALUE, REL) \
-  fprintf (FILE, "\t.long .L%d - 1b\n", VALUE)
+#if 0
+reg_class
+rl78_mode_code_base_reg_class (machine_mode mode, addr_space_t as,
+                              rtx_code outer_code, rtx_code index_code);
+#define MODE_CODE_BASE_REG_CLASS(mode, as, outer_code, index_code)   \
+  rl78_mode_code_base_reg_class (mode, as, outer_code, index_code)
+#else
+enum reg_class rl78_insn_base_reg_class (rtx_insn *insn);
+#define INSN_BASE_REG_CLASS(INSN) \
+rl78_insn_base_reg_class (INSN)
+#endif
 
+rtx
+rl78_subreg_lowpart (rtx x);
+rtx
+rl78_subreg_highpart (rtx x);
 
-#define ASM_OUTPUT_SYMBOL_REF(FILE, SYM) rl78_output_symbol_ref ((FILE), (SYM))
+#ifndef IN_LIBGCC2
+extern bool rl78_legitimate_address_p_ (machine_mode, rtx, bool);
+#endif
 
-#define ASM_OUTPUT_LABELREF(FILE, SYM) rl78_output_labelref ((FILE), (SYM))
+#define GO_IF_LEGITIMATE_ADDRESS(MODE, X, LABEL) \
+  if (rl78_legitimate_address_p_ (MODE, X, reload_completed)) \
+    goto LABEL;
 
-#define ASM_OUTPUT_ALIGNED_DECL_COMMON(STREAM, DECL, NAME, SIZE, ALIGNMENT) \
-	rl78_output_aligned_common (STREAM, DECL, NAME, SIZE, ALIGNMENT, 1)
+//#define DWARF_FRAME_RETURN_COLUMN 0
+#define INCOMING_RETURN_ADDR_RTX   gen_rtx_MEM (Pmode, gen_rtx_REG (Pmode, STACK_POINTER_REGNUM))
 
-#define ASM_OUTPUT_ALIGNED_DECL_LOCAL(STREAM, DECL, NAME, SIZE, ALIGNMENT) \
-	rl78_output_aligned_common (STREAM, DECL, NAME, SIZE, ALIGNMENT, 0)
+bool rl78_is_DE_mem_ok(rtx op);
+void rl78_is_mem_ok(rtx op);
+//bool rl78_call_address_operand (rtx x, machine_mode mode);
+bool rl78_ax_address_p (rtx op);
+bool rl78_bc_address_p (rtx op);
+bool rl78_de_address_p (rtx op);
+bool rl78_hl_address_p (rtx op);
+bool rl78_sp_address_p (rtx op);
+bool rl78_fp_address_p (rtx op);
+bool rl78_ap_address_p (rtx op);
+bool rl78_va_address_p (rtx op);
+bool rl78_symbol_addr_p (rtx op);
+bool rl78_address_p (rtx op);
+bool rl78_all_addr_p (rtx op);
+bool rl78_h_register_p (rtx op);
+bool rl78_is_ax_reg (rtx x);
+bool rl78_QI_REGS_p (rtx op);
+bool rl78_Y_REGS_p (rtx op);
+bool rl78_T_REGS_p (rtx op);
+bool rl78_register_p (rtx op);
+bool rl78_reg_mem_conflict_p (rtx op1, rtx op2);
+void rl78_expand_movdi_const (rtx dst, rtx src);
+rtx gen_Pmode_MEM (rtx op, int offset);
+rtx gen_QImode_MEM (rtx op, int offset);
+extern rtx rl78_compare_op0;
+extern rtx rl78_compare_op1;
+#ifndef IN_LIBGCC2
+void rl78_flatten_plus_tree (rtx x, rtx *base_out, HOST_WIDE_INT *disp_out);
+//HOST_WIDE_INT my_intval (rtx x);
+//#undef INTVAL
+//#define INTVAL my_intval
+#endif
+bool rl78_const_double_zero_p (rtx x);
+bool is_next_one_label(rtx_insn *insn);
+bool rl78_ax_safe_for_split_p (rtx_insn *insn);
+bool rl78_bc_safe_for_split_p (rtx_insn *insn);
+void rl78_expand_prologue(void);
+void rl78_expand_epilogue (void);
 
-#define ASM_OUTPUT_ALIGN(STREAM, LOG)		\
-  do						\
-    {						\
-      if ((LOG) == 0)				\
-        break;					\
-      fprintf (STREAM, "\t.balign %d\n", 1 << (LOG));	\
-    }						\
-  while (0)
-
-/* For PIC put jump tables into the text section so that the offsets that
-   they contain are always computed between two same-section symbols.  */
-#define JUMP_TABLES_IN_TEXT_SECTION	(flag_pic)
-
-/* This is a version of REG_P that also returns TRUE for SUBREGs.  */
-#define RL78_REG_P(rtl) (REG_P (rtl) || GET_CODE (rtl) == SUBREG)
-
-/* Like REG_P except that this macro is true for SET expressions.  */
-#define SET_P(rtl)    (GET_CODE (rtl) == SET)
-
-#undef  PREFERRED_DEBUGGING_TYPE
-#define PREFERRED_DEBUGGING_TYPE DWARF2_DEBUG
-
-#undef	DWARF2_ADDR_SIZE
-#define	DWARF2_ADDR_SIZE			4
-
-#define DWARF2_ASM_LINE_DEBUG_INFO		1
-
-#define EXIT_IGNORE_STACK			0
-#define INCOMING_FRAME_SP_OFFSET		4
-
-
-#define BRANCH_COST(SPEED,PREDICT)       1
-#define REGISTER_MOVE_COST(MODE,FROM,TO) 2
-
-#define EH_RETURN_DATA_REGNO(N) (N < 2 ? (8+(N)*2) : INVALID_REGNUM)
-#define EH_RETURN_STACKADJ_RTX gen_rtx_REG (HImode, 20)
-
-#define ASM_PREFERRED_EH_DATA_FORMAT(CODE,GLOBAL) DW_EH_PE_udata4
+#ifdef IN_LIBGCC2
+#define FUNCTION_VALUE(mode, func) NULL_RTX
+#define LIBCALL_VALUE(mode) NULL_RTX
+#define RETURN_IN_MEMORY(TYPE) true
+#define TARGET_EH_RETURN false
+#define TARGET_HAVE_NONLOCAL_GOTO false
+#undef HARD_REGNO_MODE_OK
+#define HARD_REGNO_MODE_OK(regno, mode) \
+    (mode == HImode || mode == QImode)
+#define TARGET_MODE_REP_EXTENDED rl78_mode_rep_extended
+#endif
 
 /* NOTE: defined but zero means dwarf2 debugging, but sjlj EH.  */
 #define DWARF2_UNWIND_INFO 0
 
-#define REGISTER_TARGET_PRAGMAS() rl78_register_pragmas()
+#endif

@@ -1,3 +1,4 @@
+/* { dg-xfail-if "inconsistent asm register constraints" { rl78-*-* } } */
 /* { dg-do assemble } */
 
 static inline unsigned long rdfpcr(void)

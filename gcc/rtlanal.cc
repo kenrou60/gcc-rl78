@@ -6908,7 +6908,7 @@ static void
 decompose_normal_address (struct address_info *info)
 {
   /* Treat the address as the sum of up to four values.  */
-  rtx *ops[4];
+  rtx *ops[30/*4*/];
   size_t n_ops = extract_plus_operands (info->inner, ops,
 					ops + ARRAY_SIZE (ops)) - ops;
 
@@ -6918,7 +6918,7 @@ decompose_normal_address (struct address_info *info)
 
   /* Try to classify each sum operand now.  Leave those that could be
      either a base or an index in OPS.  */
-  rtx *inner_ops[4];
+  rtx *inner_ops[30/*4*/];
   size_t out = 0;
   for (size_t in = 0; in < n_ops; ++in)
     {
